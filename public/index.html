@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indy TV Player</title>
+  <script src="https://scfanime.web.app/player3/jwplayer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Browse View: Shows indy-anime.net through same-origin proxy -->
+  <div id="browseView" class="view active">
+    <header class="tv-topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>INDY TV PLAYER</span>
+      </div>
+      <div class="url-pill" id="currentUrlLabel">https://indy-anime.net/</div>
+      <div class="topbar-actions">
+        <button id="btnHome" class="tv-btn" tabindex="0">🏠 indy-anime</button>
+        <button id="btnAnimeYou" class="tv-btn" tabindex="0">🎬 anime-you</button>
+        <button id="btnBackFrame" class="tv-btn" tabindex="0">⬅ ย้อนกลับ</button>
+        <button id="btnHistory" class="tv-btn" tabindex="0">🕒 ประวัติการดู</button>
+        <button id="btnToggleDebug" class="tv-btn" tabindex="0">🐞 Debug</button>
+        <button id="btnResumePlayer" class="tv-btn primary hidden" tabindex="0">▶ กลับไปหน้าเล่น</button>
+      </div>
+    </header>
+    <iframe
+      id="browseFrame"
+      class="browse-frame"
+      src="/proxy?url=https%3A%2F%2Findy-anime.net%2F"
+      title="Indy Anime Browser"
+    ></iframe>
+  </div>
+
+  <!-- Player View: Integrated JW Player + Episode Controls -->
+  <div id="playerView" class="view">
+    <div id="jw-player-wrapper" class="jw-player-wrapper">
+      <div id="video-container"></div>
+
+      <!-- Top Info Bar synced with player activity -->
+      <div id="playerTopInfo" class="player-top-info">
+        <div class="hud-title-group">
+          <div id="hudSeriesTitle" class="hud-series-title">กำลังโหลด...</div>
+          <div id="hudEpLabel" class="hud-ep-label">ตอนที่ -</div>
+        </div>
+        <div id="hudPreloadBadge" class="hud-badge">พร้อม 0 ตอน</div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div id="playerLoading" class="player-loading hidden">
+        <div class="spinner"></div>
+        <div id="playerLoadingText">กำลังดึงลิงก์ตอนที่ 1...</div>
+      </div>
+
+      <!-- Resume Timestamp Toast -->
+      <div id="resumeToast" class="resume-toast hidden"></div>
+
+      <!-- Settings Menu - Video.js Style -->
+      <div id="settingsMenu" class="jw-settings-menu">
+        <div class="vjs-setting-menu-popup">
+          <div class="vjs-menu">
+            <div class="vjs-menu-container vjs-mainmenu-container">
+              <div class="vjs-menu-header" role="menu-header">
+                <div class="vjs-label-control"><span class="-display">Settings</span></div>
+                <button class="vjs-menu-close-button" type="button"><span class="vjs-control-text">Close</span></button>
+              </div>
+              <ul class="vjs-menu-content" role="menu">
+                <li class="vjs-menu-item" tabindex="-1" data-submenu="quality">
+                  <div class="vjs-menu-item-container">
+                    <div class="vjs-menu-item-title-text">Quality</div>
+                    <div class="vjs-menu-item-detail-text" id="quality-detail">Auto</div>
+                    <div class="vjs-menu-item-right-icon"></div>
+                  </div>
+                </li>
+                <li class="vjs-menu-item" tabindex="-1" data-submenu="speed">
+                  <div class="vjs-menu-item-container">
+                    <div class="vjs-menu-item-title-text">Playback Speed</div>
+                    <div class="vjs-menu-item-detail-text" id="speed-detail">1x</div>
+                    <div class="vjs-menu-item-right-icon"></div>
+                  </div>
+                </li>
+                <li class="vjs-menu-item" tabindex="0" data-submenu="keybinds">
+                  <div class="vjs-menu-item-container">
+                    <div class="vjs-menu-item-title-text">🎮 ตั้งค่าปุ่มรีโมท / TV</div>
+                    <div class="vjs-menu-item-detail-text" id="keybinds-detail">กำหนดเอง</div>
+                    <div class="vjs-menu-item-right-icon"></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="vjs-menu-container vjs-submenu-container vjs-quality-menu jw-hidden">
+              <div class="vjs-menu-header">
+                <button class="vjs-menu-back-button" type="button"><span class="vjs-control-text">Back</span></button>
+                <div class="vjs-label-control"><span class="-display">Quality</span></div>
+                <button class="vjs-menu-close-button" type="button"><span class="vjs-control-text">Close</span></button>
+              </div>
+              <ul class="vjs-menu-content" role="menu" id="qualityOptions"></ul>
+            </div>
+
+            <div class="vjs-menu-container vjs-submenu-container vjs-speed-menu jw-hidden">
+              <div class="vjs-menu-header">
+                <button class="vjs-menu-back-button" type="button"><span class="vjs-control-text">Back</span></button>
+                <div class="vjs-label-control"><span class="-display">Playback Speed</span></div>
+                <button class="vjs-menu-close-button" type="button"><span class="vjs-control-text">Close</span></button>
+              </div>
+              <ul class="vjs-menu-content" role="menu" id="speedOptions">
+                <li class="vjs-menu-item" data-speed="0.5">0.5x</li>
+                <li class="vjs-menu-item" data-speed="0.75">0.75x</li>
+                <li class="vjs-menu-item vjs-selected" data-speed="1">1x</li>
+                <li class="vjs-menu-item" data-speed="1.25">1.25x</li>
+                <li class="vjs-menu-item" data-speed="1.5">1.5x</li>
+                <li class="vjs-menu-item" data-speed="2">2x</li>
+              </ul>
+            </div>
+
+            <div class="vjs-menu-container vjs-submenu-container vjs-keybinds-menu jw-hidden">
+              <div class="vjs-menu-header">
+                <button class="vjs-menu-back-button" type="button"><span class="vjs-control-text">Back</span></button>
+                <div class="vjs-label-control"><span class="-display">🎮 ตั้งค่าปุ่มรีโมท</span></div>
+                <button class="vjs-menu-close-button" type="button"><span class="vjs-control-text">Close</span></button>
+              </div>
+              <ul class="vjs-menu-content" role="menu" id="keybindOptions"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Episode Drawer -->
+      <aside id="episodeDrawer" class="episode-drawer hidden" aria-hidden="true">
+        <div class="drawer-header">
+          <div>
+            <h2 id="drawerTitle">รายการตอน</h2>
+            <p id="drawerSubtitle" class="drawer-sub">เลือกตอนที่ต้องการรับชม</p>
+          </div>
+          <button id="btnCloseDrawer" class="tv-btn" tabindex="0">✕ ปิด</button>
+        </div>
+        <div id="episodeGrid" class="episode-grid"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Series Confirmation Modal (with built-in Episode Picker) -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-kicker">ตรวจพบหน้าเรื่องอนิเมะ</div>
+      <h2 id="modalSeriesTitle" class="modal-title">กำลังตรวจสอบข้อมูล...</h2>
+      <p id="modalSeriesMeta" class="modal-meta">กำลังดึงรายการตอน...</p>
+
+      <div class="modal-actions-row">
+        <button id="btnResumeSaved" class="tv-btn accent hidden" tabindex="0">
+          ⏩ ดูต่อจากตอนที่ 1
+        </button>
+        <button id="btnWatchSeries" class="tv-btn primary" tabindex="0">
+          ▶ ดูตั้งแต่ตอนที่ 1
+        </button>
+        <button id="btnDismissModal" class="tv-btn" tabindex="0">
+          ไม่ ขอดูหน้าเว็บต่อ
+        </button>
+      </div>
+
+      <div class="modal-ep-section">
+        <div class="modal-ep-header">หรือเลือกตอนที่ต้องการดูทันที:</div>
+        <div id="modalEpisodeGrid" class="modal-episode-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch History Modal -->
+  <div id="historyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+      <div class="history-modal-header">
+        <div>
+          <div class="modal-kicker">Watch History</div>
+          <h2 class="modal-title">🕒 ประวัติการดูล่าสุด</h2>
+        </div>
+        <button id="btnCloseHistory" class="tv-btn" tabindex="0">✕ ปิด</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Debug Panel -->
+  <div id="debugPanel" class="debug-panel hidden">
+    <div class="debug-header">
+      <span>🐞 Debug Log (กด D หรือปุ่ม Debug เพื่อเปิด/ปิด)</span>
+      <div class="debug-actions">
+        <button id="btnClearDebug" class="tv-btn small-btn">ล้าง</button>
+        <button id="btnCloseDebug" class="tv-btn small-btn">ปิด</button>
+      </div>
+    </div>
+    <pre id="debugLogBody" class="debug-body"></pre>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

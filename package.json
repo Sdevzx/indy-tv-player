@@ -1,0 +1,9 @@
+{
+  "name": "indy-tv-player",
+  "version": "1.0.0",
+  "description": "TV-friendly anime player wrapper for indy-anime.net",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
